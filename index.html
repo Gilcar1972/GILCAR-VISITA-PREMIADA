@@ -727,7 +727,7 @@ VOLKSWAGEN|VIRTUS|1.0 200 TSI HIGHLINE AUTOMÁTICO|2024/2024|5729406|14_042547
   /* Carros com agendamento só a partir de AMANHÃ (não aceitam visita no mesmo dia). Código do anúncio:
      Jaecoo 7, UP, BMW X4, Arrizo 6, Tiggo 5X Pro, C3, Toro, Haval H6, Honda Fit, Creta N Line, Porsche Cayenne,
      Corolla GLI 2019, Nivus 23 mil km, Nivus 54 mil km, T-Cross 84 mil km, T-Cross 63 mil km, Virtus 32 mil km, Virtus 36 mil km */
-  antecedencia: ["5680853","5853776","5714582","5661924","5664167","5654423","5632672","5693122","5668591","5638791","5759131","5693192","5788734","5729406"],
+  antecedencia: ["5680853","5853776","5714582","5661924","5664167","5654423","5632672","5693122","5668591","5638791","5759131","5693192","5788734","5729406","5660068","5846509","5723439","5794824"],
 
   /* VISITAS AGENDADAS (aviso nos carros). Só coloque números REAIS.
      Formato: visitas: { "código do anúncio": quantidade }  (o código aparece no WhatsApp: "cód. 5660068")
@@ -1007,11 +1007,12 @@ function slotsAll(d){
   const now=new Date(), current=pad(now.getHours())+":"+pad(now.getMinutes());
   const taken=[...CONFIG.reservados,...(CONFIG.reservadosDatas[iso(d)]||[])];
   const id=state.carId, busy=new Set([...CONFIG.ocupadosTodos,...((id&&CONFIG.ocupadosPorCarro[id])||[]),...(id&&CONFIG.ocupadosOito.includes(id)?["08:00"]:[]),...(id&&CONFIG.ocupadosSempre.includes(id)?["08:00","09:00"]:[]),...((id&&CONFIG.ocupadosVip[id])||[])]);
-  return (CONFIG.horarios[d.getDay()]||[]).filter(t=>!taken.includes(t)&&(iso(d)!==iso(now)||t>current)).map(t=>({t,busy:busy.has(t)}));
+  const lim = needsNextDay() ? new Date(Date.now()+864e5) : null;
+  return (CONFIG.horarios[d.getDay()]||[]).filter(t=>!taken.includes(t)&&(iso(d)!==iso(now)||t>current)&&(!lim||new Date(d.getFullYear(),d.getMonth(),d.getDate(),+t.slice(0,2),+t.slice(3))>=lim)).map(t=>({t,busy:busy.has(t)}));
 }
 const slotsFor = d => slotsAll(d).filter(x=>!x.busy).map(x=>x.t);
 const needsNextDay = () => CONFIG.antecedencia.includes(state.carId);
-const minDay = () => { const d=today(); if(needsNextDay()) d.setDate(d.getDate()+1); return d; };
+const minDay = () => { const d=today(); if(needsNextDay()){ const l=new Date(Date.now()+864e5); l.setHours(0,0,0,0); return l; } return d; };
 const isOpen = d => d>=minDay() && !CONFIG.datasFechadas.includes(iso(d)) && (!hasHours||slotsFor(d).length>0);
 function renderCalendar(){
   const m=state.month, y=m.getFullYear(), mo=m.getMonth(), grid=$("#days"), t=today();
